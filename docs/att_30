@@ -1,0 +1,37 @@
+Serie de melhorias para o Klick:
+- Usabilidade:
+1- Hoje utilizo FN + F6 ele vira prntscreen, ele vai continuar como print, mas quando for formato PRINT nao é pra poder gravar ou fazer gifs
+2- FN + F7 vai abrir uma aba de gravar ou gifs pra poder separar IMG de MP4
+
+- Design (Quero uma paleta mais leve de cores)
+Estética: Glassmorphism
+Composição: me indique
+Acabamento: Pixel-Perfect
+Tipografia: Font Weight Hierarchy
+Efeitos: Micro-interactions
+Animação: Shared Layout Transitions
+Experiência: Command Palette
+Consistência: Design Tokens
+Icone: mude, preciso de algo que seja mais ferramenta, mas siga a estetica.
+
+- Configurações
+ 1- Preciso que coloque os atalhos alteráveis.
+ 2- Preciso que especifique melhor as configurações, que não seja tão IA.
+ 3- Colocar configuraçao de opção de salvamento (exemplo: Bati varios prints hoje, ele ficará na galeria do Klick, se eu não for la e falar que deve ficar salvo na pasta, nao fica) mas isso pode ser configurável, se cada um do "print" ou as outras categorias ficará sempre permanente ou a gente terá de setar.
+
+ - Modo SQL:
+1- Podemos mudar para o nome de Análise/SQL
+2- Melhorias em questão de leitura SQL, leitura de JSON, melhorias na estrutura da tela pra ficar mais sistematico para o SQL e análise e afins
+3- Melhorar tela de tabelas para ser mais conclusivo
+
+- Prints
+1- BUG ao tentar printar aonde se clicar fora da tela ele abre outro print
+
+- Marcar (vai se tornar "Editar Imagem")
+ 1- As opçoes estao muito boas mas preciso de diversidade, mas ao mesmo tempo senti saudade da "caixa" ou outras opções.
+ 2- preciso que a tela não tenha muito espaço sobrando e que tenha uma aparencia parecida.
+
+FEATURES NECESSÁRIAS:
+- Preciso entender se no codigo existe muita sujeira, coisa que nao deveria estar, preciso que deixe somente o que seja necessário e entenda se o arquivo ou aplicaçao não está muito grande.
+
+- Preciso colocar uma assinatura minha (Lucas Nagib) dentro do código pra ficar como se fosse meu como um "created by lucasnagib" e até no aplicativo (menu e afins) mas que seja discreto.
