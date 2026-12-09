@@ -5,8 +5,8 @@ A seleção fica restrita a um monitor por vez.
 
 Dois modos: o print (PrtSc), que só faz imagem (copiar, salvar, editar, ler, pesquisar,
 analisar), e o de gravar (F7), que abre direto o painel de vídeo ou GIF.
-Os painéis por cima da tela são de vidro escuro (a pena): o overlay pinta por baixo deles a tela
-congelada desfocada. Os cantos da seleção têm o brilho furta-cor e encaixam quando você solta o mouse.
+Os painéis por cima da tela são escuros e chapados; fora da seleção a tela fica na penumbra.
+Os cantos de corte da seleção são a luz de segurança e encaixam quando você solta o mouse.
 """
 
 from __future__ import annotations
@@ -18,14 +18,13 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton, QWidget
 from klick import config, focus, icons, theme
 from klick.actions import Action
 from klick.capture import ScreenShot, Selection, to_physical
-from klick.editor import EditBar, Marker, Tool, blur, handle_mark_key
+from klick.editor import EditBar, Marker, Tool, handle_mark_key
 from klick.recording_ui import RecordSetup
 
 MIN_SIZE = 3  # seleções menores que isso são tratadas como clique
-CORNER = 14  # braço dos cantos da seleção
+CORNER = 20  # braço dos cantos de corte da seleção (eles também são as alças dos cantos)
 LOUPE_PX = 15  # pixels de tela mostrados na lupa (ímpar: o do meio é o do cursor)
 LOUPE_ZOOM = 8
-FROST = 14  # quanto a tela é reduzida para o desfoque do vidro
 GRAB = 7  # distância da borda da seleção que ainda pega a alça de ajustar o tamanho
 HANDLE = 7  # lado do quadradinho das alças
 RESIZE_CURSORS = {
@@ -60,10 +59,28 @@ TOOLBAR = [
 ]
 
 TOOLBAR_STYLE = theme.panel_stylesheet() + f"""
-QToolButton {{ padding: 6px 4px 4px; min-width: 58px; border-radius: 3px; font-size: 12px; font-weight: 600; }}
-QToolButton[primary="true"] {{ background: {theme.sheen_qss()}; color: {theme.ON_ACCENT}; }}
+QToolButton {{ padding: 7px 6px 19px; min-width: 62px; border-radius: 4px; font-size: 12px; font-weight: 600; }}
+QToolButton[primary="true"] {{ background: {theme.luz_qss()}; color: {theme.ON_ACCENT}; }}
 QToolButton[primary="true"]:hover {{ background: {theme.ACCENT_HOVER}; }}
+QToolButton[primary="true"]:focus {{ border: 2px solid {theme.ON_ESCURO}; }}
 """
+
+
+class KeyButton(QToolButton):
+    """Botão da barra com o atalho escrito embaixo do nome: a tecla fica à vista, não só no tooltip."""
+
+    def __init__(self, key: str, primary: bool):
+        super().__init__()
+        self.key = key
+        self._primary = primary
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setFont(theme.font(10.5, 400, mono=True))
+        color = QColor(theme.ON_ACCENT if self._primary else theme.ON_ESCURO_MUTED)
+        p.setPen(color)
+        p.drawText(QRectF(0, self.height() - 19, self.width(), 14), Qt.AlignmentFlag.AlignCenter, self.key)
 
 
 class Toolbar(QFrame):
@@ -88,10 +105,11 @@ class Toolbar(QFrame):
                 continue
             action, icon_name, label, tip, key = entry
             primary = action is Action.COPY
-            color = theme.ON_ACCENT if primary else theme.ON_PENA
-            button = QToolButton()
+            color = theme.ON_ACCENT if primary else theme.ON_ESCURO
+            button = KeyButton(key, primary)
             button.setText(label)
-            button.setIcon(icons.icon(icon_name, color, hover="#ffffff"))
+            button.setAccessibleName(f"{label} ({key})")
+            button.setIcon(icons.icon(icon_name, color, hover=theme.ON_ACCENT if primary else "#ffffff"))
             button.setIconSize(QSize(18, 18))
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             button.setFont(label_font)
@@ -119,7 +137,6 @@ class SelectionOverlay(QWidget):
             Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool,
         )
         self._image = shot.image
-        self._frost: QImage | None = None  # a tela desfocada, para o vidro dos painéis
         self._screen_origin = shot.origin
         self._direct_action = direct_action
         self._selection = QRectF()
@@ -441,7 +458,7 @@ class SelectionOverlay(QWidget):
             self._draw_hint(p, hint)
         for panel in (self._toolbar, self._markbar, self._setup):
             if panel is not None and panel.isVisible():
-                self._draw_glass(p, QRectF(panel.geometry()))
+                self._draw_panel(p, QRectF(panel.geometry()))
         picking = self._marker is not None and self._marker.tool is Tool.PICK
         if self._cursor is not None and self._drag != "move" and not self._toolbar.isVisible() \
                 and self._setup is None and (self._loupe or picking) and (self._marker is None or picking):
@@ -567,26 +584,14 @@ class SelectionOverlay(QWidget):
         self._picked = color
         self.update()
 
-    def _draw_glass(self, p: QPainter, rect: QRectF, cut: float = theme.CUT) -> None:
-        """Vidro da pena: a tela desfocada por baixo, um véu escuro por cima, borda fina e o corte no canto."""
-        if self._frost is None:
-            self._frost = blur(self._image, FROST)
+    def _draw_panel(self, p: QPainter, rect: QRectF) -> None:
+        """Painel escuro chapado por cima da tela, com uma sombra curta embaixo. Sem vidro: lê igual em qualquer fundo."""
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillPath(theme.feather(rect.adjusted(-1, 2, 1, 6), cut), QColor(0, 0, 0, 60))
-        path = theme.feather(rect, cut) if cut else QPainterPath()
-        if not cut:
-            path.addRoundedRect(rect, theme.RADIUS, theme.RADIUS)
-        p.setClipPath(path)
-        sx = self._image.width() / max(1, self.width())
-        sy = self._image.height() / max(1, self.height())
-        source = QRectF(rect.x() * sx, rect.y() * sy, rect.width() * sx, rect.height() * sy)
-        p.drawImage(rect, self._frost, source)
-        veil = QColor(theme.GLASS)
-        veil.setAlpha(214)
-        p.fillPath(path, veil)
-        p.setClipping(False)
-        p.setPen(QPen(theme.GLASS_LINE, 1))
+        p.fillPath(theme.card(rect.adjusted(-1, 2, 1, 6)), QColor(0, 0, 0, 70))
+        path = theme.card(rect)
+        p.fillPath(path, theme.PANEL)
+        p.setPen(QPen(theme.PANEL_LINE, 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawPath(path)
         p.restore()
@@ -611,7 +616,7 @@ class SelectionOverlay(QWidget):
 
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        corner = QPen(theme.sheen(sel.adjusted(-2, 0, 2, 0)), 3)
+        corner = QPen(theme.luz(), 4)
         corner.setCapStyle(Qt.PenCapStyle.SquareCap)
         corner.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
         p.setPen(corner)
@@ -629,15 +634,15 @@ class SelectionOverlay(QWidget):
         self._badge(p, f"{phys.width()} × {phys.height()}", sel.topLeft())
 
     def _draw_handles(self, p: QPainter) -> None:
-        """Os pontos de ajuste: nos quatro cantos e, se couber, no meio de cada lado."""
+        """Os pontos de ajuste no meio de cada lado, se couber. Nos cantos, a alça é o próprio canto de corte."""
         sel = self._selection
-        points = [sel.topLeft(), sel.topRight(), sel.bottomLeft(), sel.bottomRight()]
+        points = []
         if sel.width() >= 6 * HANDLE:
             points += [QPointF(sel.center().x(), sel.top()), QPointF(sel.center().x(), sel.bottom())]
         if sel.height() >= 6 * HANDLE:
             points += [QPointF(sel.left(), sel.center().y()), QPointF(sel.right(), sel.center().y())]
         p.save()
-        p.setPen(QPen(QColor(theme.PENA), 1))
+        p.setPen(QPen(QColor(theme.ESCURO), 1))
         p.setBrush(QColor("#ffffff"))
         for point in points:
             p.drawRect(QRectF(point.x() - HANDLE / 2, point.y() - HANDLE / 2, HANDLE, HANDLE))
@@ -649,8 +654,8 @@ class SelectionOverlay(QWidget):
         box = QRectF(0, 0, metrics.horizontalAdvance(text) + 20, metrics.height() + 8)
         y = anchor.y() - box.height() - 8
         box.moveTo(anchor.x() - 2, y if y >= 0 else anchor.y() + 8)
-        self._draw_glass(p, box, 0)
-        p.setPen(QColor(theme.ON_PENA))
+        self._draw_panel(p, box)
+        p.setPen(QColor(theme.ON_ESCURO))
         p.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
 
     def _draw_hint(self, p: QPainter, text: str) -> None:
@@ -661,15 +666,15 @@ class SelectionOverlay(QWidget):
         key_w = 36
         box = QRectF(0, 0, metrics.horizontalAdvance(text) + key_w + 46, 42)
         box.moveCenter(QPointF(self.width() / 2, 48))
-        self._draw_glass(p, box, 10)
-        p.setPen(QColor(theme.ON_PENA))
+        self._draw_panel(p, box)
+        p.setPen(QColor(theme.ON_ESCURO))
         p.drawText(box.adjusted(20, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
         kbox = QRectF(box.right() - key_w - 16, box.center().y() - 10, key_w, 20)
         p.setPen(QPen(QColor(255, 255, 255, 40), 1))
         p.setBrush(QColor(255, 255, 255, 18))
         p.drawRoundedRect(kbox, 3, 3)
         p.setFont(key_font)
-        p.setPen(QColor(theme.ON_PENA))
+        p.setPen(QColor(theme.ON_ESCURO))
         p.drawText(kbox, Qt.AlignmentFlag.AlignCenter, key)
 
     def _draw_loupe(self, p: QPainter, pos: QPointF) -> None:
@@ -686,7 +691,7 @@ class SelectionOverlay(QWidget):
             y = pos.y() - 22 - size - info_h
         lens = QRectF(x, y, size, size)
 
-        self._draw_glass(p, lens.adjusted(-5, -5, 5, 5 + info_h), 10)
+        self._draw_panel(p, lens.adjusted(-5, -5, 5, 5 + info_h))
         p.save()
         clip = QPainterPath()
         clip.addRoundedRect(lens, 3, 3)
@@ -719,7 +724,7 @@ class SelectionOverlay(QWidget):
         color = self._image.pixelColor(center) if self._image.rect().contains(center) else QColor("black")
         info = QRectF(lens.left(), lens.bottom() + 4, size, info_h - 4)
         p.setFont(theme.font(12, 600, display=True))
-        p.setPen(QColor(theme.ON_PENA))
+        p.setPen(QColor(theme.ON_ESCURO))
         label = f"Copiado {self._picked}" if self._picked else f"x {center.x()}  y {center.y()}"
         p.drawText(info.adjusted(2, 0, -20, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, label)
         chip = QRectF(info.right() - 16, info.center().y() - 7, 14, 14)

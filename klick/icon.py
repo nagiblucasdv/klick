@@ -1,7 +1,8 @@
-"""Ícone do app: o selo com a cabeça do corvo, cujo olho é a mira de captura.
+"""Ícone do app: a marca da Câmara escura. Quatro cantos de corte laranja em volta de um ponto de papel,
+sobre a tinta: é o próprio gesto do Klick (recortar um instante) desenhado em 64 px.
 
-Fica em SVG no próprio código (sem arquivo). Em 16 e 24 px usa um desenho mais simples,
-sem os traços da mira e o reflexo, para não virar borrão na bandeja.
+Fica em SVG no próprio código (sem arquivo). Em 16 e 24 px os traços engrossam e o ponto cresce,
+para continuar nítido na bandeja.
 """
 
 from __future__ import annotations
@@ -12,31 +13,19 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
-_DEFS = """<defs>
-<radialGradient id="disc" cx="0.35" cy="0.28" r="0.85"><stop offset="0" stop-color="#46D6C4"/>
-<stop offset="0.6" stop-color="#0E7C70"/><stop offset="1" stop-color="#05332E"/></radialGradient>
-<linearGradient id="head" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#2E2A26"/>
-<stop offset="1" stop-color="#0D0C0A"/></linearGradient>
-</defs>"""
-_HEAD = ('<path d="M14.8 56.6 C10.5 44 14 31 24 22.5 C31 18 40 17 45.5 20.5 C47.5 21.7 49 23 50 24.5 L46.5 35 '
-         'C46 40 43 44 39.5 46.5 L42 50.5 L36.5 50 L37.5 54.5 L33.5 54 L37.2 61.5 A30 30 0 0 1 14.8 56.6 Z" '
-         'fill="url(#head)"/>'
-         '<path d="M45.5 20.2 C52 21 58 24.5 62.5 29.5 L46.5 35 Z" fill="#4A443D"/>'
-         '<path d="M50 24.5 L62.5 29.5 L46.5 35 Z" fill="#1E1B18" fill-opacity=".45"/>')
+_CORNERS = "M14 25 V14 H25 M39 14 H50 V25 M50 39 V50 H39 M25 50 H14 V39"
 
-FULL = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{_DEFS}
-<circle cx="32" cy="32" r="30" fill="url(#disc)"/>{_HEAD}
-<circle cx="38" cy="27.5" r="4.4" fill="none" stroke="#7BE6D7" stroke-width="1.5"/>
-<path d="M38 21.4 v2.4 M38 31.2 v2.4 M31.9 27.5 h2.4 M41.7 27.5 h2.4" stroke="#7BE6D7" stroke-width="1.5"
- stroke-linecap="round"/>
-<circle cx="38" cy="27.5" r="1.5" fill="#fff"/>
-<path d="M17 13.5 C23.5 7 35 5.5 44 9.5" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" fill="none"
- stroke-linecap="round"/>
+FULL = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#141311"/>
+<path d="{_CORNERS}" fill="none" stroke="#FF6A2B" stroke-width="5" stroke-linecap="square"/>
+<circle cx="32" cy="32" r="6" fill="#F2EEE6"/>
 </svg>"""
 
-SMALL = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{_DEFS}
-<circle cx="32" cy="32" r="31" fill="url(#disc)"/>{_HEAD}
-<circle cx="38" cy="27.5" r="5" fill="#7BE6D7"/><circle cx="38" cy="27.5" r="2.4" fill="#fff"/>
+SMALL = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect x="0" y="0" width="64" height="64" rx="12" fill="#141311"/>
+<path d="M11 26 V11 H26 M38 11 H53 V26 M53 38 V53 H38 M26 53 H11 V38" fill="none" stroke="#FF6A2B"
+ stroke-width="8" stroke-linecap="square"/>
+<circle cx="32" cy="32" r="8" fill="#F2EEE6"/>
 </svg>"""
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)

@@ -1,6 +1,6 @@
 """Galeria: as capturas em coleções (prints, gravações, GIFs, leituras e análises), com busca no texto.
 
-Barra lateral na pena (escura): as coleções, a biblioteca de consultas, o filtro do que está só na
+Barra lateral escura: as coleções, a biblioteca de consultas, o filtro do que está só na
 galeria e as configurações; um marcador desliza até o item escolhido. Cada cartão mostra se a captura está só na galeria (e em
 quantos dias some) ou já guardada na pasta.
 """
@@ -23,7 +23,7 @@ from klick.history import FOLDER_KIND, Collection, Entry, History
 from klick.library import Library
 from klick.library_ui import LibraryPage
 from klick.icon import app_icon
-from klick.widgets import Pena, button, confirm
+from klick.widgets import Escuro, button, confirm
 
 CARD = QSize(212, 124)  # miniatura
 CAPTION = 52
@@ -86,7 +86,7 @@ def status(entry: Entry, days: int) -> tuple[str, bool]:
 
 class CardDelegate(QStyledItemDelegate):
     """Cartão: miniatura em cima, título, data e o selo (temporário ou na pasta). Com o mouse em cima, a borda
-    acende; escolhido, ganha o brilho da pena."""
+    acende; escolhido, ganha os cantos de corte."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -132,20 +132,19 @@ class CardDelegate(QStyledItemDelegate):
 
         lifted = hover or selected
         if lifted:
-            shadow = theme.feather(frame.translated(0, 3), cut=10)
-            p.fillPath(shadow, QColor(16, 22, 29, 30))
-        card = theme.feather(frame, cut=10)
+            shadow = theme.card(frame.translated(0, 3))
+            p.fillPath(shadow, QColor(20, 19, 17, 30))
+        card = theme.card(frame)
         p.fillPath(card, QColor(theme.SURFACE))
         p.setClipPath(card)
         thumb = QRectF(frame.left(), frame.top(), CARD.width(), CARD.height())
         p.drawPixmap(thumb.toRect(), self._thumb(entry, p.device().devicePixelRatioF()))
         p.setClipping(False)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        if selected:
-            p.setPen(QPen(theme.sheen(frame), 2))
-        else:
-            p.setPen(QPen(QColor(theme.ACCENT if hover else theme.LINE), 1))
+        p.setPen(QPen(QColor(theme.ACCENT_TEXT if hover or selected else theme.LINE), 1))
         p.drawPath(card)
+        if selected:
+            theme.crop_marks(p, frame, theme.ACCENT_TEXT, arm=14, width=2.5, out=4)
 
         badge = {"video": duration(entry.duration) or "MP4", "gif": "GIF"}.get(entry.kind)
         if badge:
@@ -184,7 +183,7 @@ class CardDelegate(QStyledItemDelegate):
 class NavItem(QAbstractButton):
     """Item da barra lateral: ícone, nome e contagem. O fundo do escolhido é o marcador (NavMarker), que desliza."""
 
-    def __init__(self, label: str, icon_name: str, color: str = theme.ON_PENA_MUTED, on_color: str = "#ffffff"):
+    def __init__(self, label: str, icon_name: str, color: str = theme.ON_ESCURO_MUTED, on_color: str = "#ffffff"):
         super().__init__()
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -225,17 +224,17 @@ class NavItem(QAbstractButton):
             p.drawRoundedRect(r, 3, 3)
         p.drawPixmap(14, (self.height() - 18) // 2, self._icon_on if on or self._hover else self._icon)
         p.setFont(theme.font(13.5, 600 if on else 400))
-        p.setPen(QColor(self._on_color if on else theme.ON_PENA if self._color == theme.ON_PENA_MUTED else self._color))
+        p.setPen(QColor(self._on_color if on else theme.ON_ESCURO if self._color == theme.ON_ESCURO_MUTED else self._color))
         p.drawText(QRectF(42, 0, r.width() - 80, r.height()), Qt.AlignmentFlag.AlignVCenter, self.label)
         if self.count is not None:
             p.setFont(theme.font(13, display=True))
-            p.setPen(QColor(theme.ON_PENA_MUTED))
+            p.setPen(QColor(theme.ON_ESCURO_MUTED))
             p.drawText(QRectF(0, 0, r.width() - 12, r.height()),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, str(self.count))
 
 
 class NavMarker(QWidget):
-    """Fundo do item escolhido da barra lateral, com o fio de brilho à esquerda. Desliza de um item ao outro."""
+    """Fundo do item escolhido da barra lateral, com os cantos de corte. Desliza de um item ao outro."""
 
     def __init__(self, parent: QWidget):
         super().__init__(parent)
@@ -263,9 +262,7 @@ class NavMarker(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(255, 255, 255, 22))
         p.drawRoundedRect(r, 3, 3)
-        bar = QRectF(r.left(), r.top() + 8, 3, r.height() - 16)
-        p.setBrush(theme.sheen(QRectF(0, bar.top(), r.height(), bar.height())))
-        p.drawRect(bar)
+        theme.crop_marks(p, r.adjusted(1, 1, -1, -1), theme.SIGNAL, arm=7)
 
 
 class HistoryWindow(QWidget):
@@ -286,14 +283,14 @@ class HistoryWindow(QWidget):
         self.setWindowIcon(app_icon())
         self.setStyleSheet(theme.window_stylesheet() + f"""
             QLineEdit#search {{ padding: 8px 14px; font-size: 14px; }}
-            QLineEdit#search:focus {{ border: 1px solid {theme.ACCENT}; }}""")
+            QLineEdit#search:focus {{ border: 2px solid {theme.ACCENT_TEXT}; }}""")
         self.resize(1180, 760)
         self.collection: Collection | None = Collection.PRINTS
         self.temp_only = False
         keys = {name_: config.hotkey_label(combo) for name_, combo in config.hotkeys().items()}
 
-        # --- barra lateral na pena: marca, ações, coleções, prazo e configurações ---
-        side = Pena()
+        # --- barra lateral escura: marca, ações, coleções, prazo e configurações ---
+        side = Escuro()
         side.setFixedWidth(SIDEBAR)
         self._marker = NavMarker(side)
         nav = QVBoxLayout(side)
@@ -314,7 +311,7 @@ class HistoryWindow(QWidget):
         capture = button("Capturar", "primary", "spot")
         capture.setToolTip(theme.tip("Capturar uma área", keys["capture"]))
         capture.clicked.connect(self.captureRequested.emit)
-        record = button("Gravar vídeo ou GIF", "secondary", "rec", on_pena=True)
+        record = button("Gravar vídeo ou GIF", "secondary", "rec", on_escuro=True)
         record.setIcon(icons.icon("rec", theme.REC, size=16))
         record.setToolTip(theme.tip("Gravar vídeo ou GIF", keys["record"]))
         record.clicked.connect(self.recordRequested.emit)
@@ -344,7 +341,7 @@ class HistoryWindow(QWidget):
         nav.addWidget(self._library_item)
         nav.addSpacing(14)
         nav.addWidget(self._section("Prazo"))
-        self._temp_filter = NavItem("Só na galeria", "clock", theme.TEMP_ON_PENA, theme.TEMP_ON_PENA)
+        self._temp_filter = NavItem("Só na galeria", "clock", theme.TEMP_ON_ESCURO, theme.TEMP_ON_ESCURO)
         self._temp_filter.toggled.connect(self._toggle_temp)
         nav.addWidget(self._temp_filter)
         self._temp_note = QLabel(wordWrap=True)

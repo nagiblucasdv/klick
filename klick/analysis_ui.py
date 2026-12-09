@@ -32,7 +32,7 @@ from klick.analysis.layout import layout_text
 from klick.icon import app_icon
 from klick.library import suggest_name
 from klick.ocr import OcrResult
-from klick.widgets import Pena, Segmented, Switch, button
+from klick.widgets import Escuro, Segmented, Switch, button
 
 log = logging.getLogger(__name__)
 
@@ -195,7 +195,7 @@ class CodeEdit(QPlainTextEdit):
 # --- print com a linha de leitura ----------------------------------------------------------
 
 class ShotView(QWidget):
-    """O print em miniatura; enquanto lê, uma linha com o brilho da pena desce por ele."""
+    """O print em miniatura; enquanto lê, uma linha da luz de segurança desce por ele."""
 
     def __init__(self, image: QImage):
         super().__init__()
@@ -223,14 +223,14 @@ class ShotView(QWidget):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         r = QRectF(self.rect())
         p.drawImage(r, self.image)
-        p.setPen(QColor(theme.PENA_LINE))
+        p.setPen(QColor(theme.ESCURO_LINE))
         p.drawRect(r.adjusted(0, 0, -1, -1))
         if self._scan >= 0:
             y = r.height() * self._scan
             band = QColor(theme.SIGNAL)
             band.setAlpha(40)
             p.fillRect(QRectF(0, y - 16, r.width(), 16), band)
-            p.fillRect(QRectF(0, y - 1, r.width(), 2), theme.sheen(r))
+            p.fillRect(QRectF(0, y - 1, r.width(), 2), theme.luz())
 
 
 # --- painel da direita ------------------------------------------------------------------------
@@ -259,7 +259,7 @@ def _text(text: str = "", muted: bool = False, mono: bool = False) -> QLabel:
 
 
 class Verdict(QFrame):
-    """A conclusão: uma frase, num cartão com o fio de brilho da pena à esquerda."""
+    """A conclusão: uma frase, num cartão claro."""
 
     def __init__(self):
         super().__init__()
@@ -277,7 +277,6 @@ class Verdict(QFrame):
         p.fillRect(r, QColor(theme.SURFACE))
         p.setPen(QColor(theme.LINE))
         p.drawRect(r.adjusted(0, 0, -1, -1))
-        p.fillRect(QRectF(0, 0, 3, r.height()), theme.sheen(QRectF(0, 0, r.height(), 3)))
 
 
 class Checks(QWidget):
@@ -453,8 +452,8 @@ class AnalysisWindow(QWidget):
         self._pending = 0
         self._reported = False
 
-        # --- coluna do print, na pena ---
-        left = Pena()
+        # --- coluna do print, no escuro ---
+        left = Escuro()
         left.setFixedWidth(PRINT)
         lcol = QVBoxLayout(left)
         lcol.setContentsMargins(14, 16, 14, 14)

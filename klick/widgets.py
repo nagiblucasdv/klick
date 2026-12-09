@@ -1,4 +1,4 @@
-"""Componentes da Plumagem: botões, escolhas, interruptor, painel da pena, aviso pós-captura e confirmação."""
+"""Componentes da Câmara escura: botões, escolhas, interruptor, painel escuro, aviso pós-captura e confirmação."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ TOAST_MS = 4000
 TOAST_MARGIN = 16
 
 
-def button(text: str, variant: str = "secondary", icon_name: str | None = None, on_pena: bool = False) -> QPushButton:
-    """Botão reto: primary (o brilho da pena, um por tela), secondary, ghost ou danger.
-    `on_pena`: o botão fica sobre a pena (fundo escuro) e o ícone é claro."""
+def button(text: str, variant: str = "secondary", icon_name: str | None = None, on_escuro: bool = False) -> QPushButton:
+    """Botão reto: primary (a luz de segurança, um por tela), secondary, ghost ou danger.
+    `on_escuro`: o botão fica sobre o escuro e o ícone é claro."""
     b = QPushButton(text)
     b.setProperty("variant", variant)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -27,17 +27,17 @@ def button(text: str, variant: str = "secondary", icon_name: str | None = None, 
         elif variant == "danger":
             color = theme.DANGER_FG
         else:
-            color = theme.ON_PENA if on_pena else theme.INK_2
+            color = theme.ON_ESCURO if on_escuro else theme.INK_2
         b.setIcon(icons.icon(icon_name, color, size=16))
         b.setIconSize(QSize(16, 16))
     return b
 
 
-def icon_button(name: str, label: str, shortcut: str | None = None, size: int = 34, on_pena: bool = False) -> QToolButton:
+def icon_button(name: str, label: str, shortcut: str | None = None, size: int = 34, on_escuro: bool = False) -> QToolButton:
     """Botão só de ícone; o nome e o atalho aparecem no tooltip e no leitor de tela."""
     b = QToolButton()
-    if on_pena:
-        b.setIcon(icons.icon(name, theme.ON_PENA, hover="#ffffff", checked="#ffffff"))
+    if on_escuro:
+        b.setIcon(icons.icon(name, theme.ON_ESCURO, hover="#ffffff", checked="#ffffff"))
     else:
         b.setIcon(icons.icon(name, theme.INK_2, hover=theme.ACCENT_TEXT, checked=theme.ACCENT_TEXT))
     b.setIconSize(QSize(18, 18))
@@ -49,14 +49,14 @@ def icon_button(name: str, label: str, shortcut: str | None = None, size: int = 
     return b
 
 
-class Pena(QFrame):
-    """Área escura da janela (barra lateral, coluna do print). Os filhos usam as cores claras da pena."""
+class Escuro(QFrame):
+    """Área escura da janela (barra lateral, coluna do print). Os filhos usam as cores claras."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setObjectName("pena")
+        self.setObjectName("escuro")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setStyleSheet(theme.pena_buttons())
+        self.setStyleSheet(theme.escuro_buttons())
 
 
 def thumbnail(image: QImage, width: int, height: int) -> QPixmap:
@@ -105,7 +105,7 @@ class Segmented(QFrame):
 
 
 class Switch(QAbstractButton):
-    """Interruptor liga/desliga. Ligado, o trilho ganha o brilho da pena; a bolinha desliza."""
+    """Interruptor liga/desliga. Ligado, o trilho acende a luz; a bolinha desliza."""
 
     def __init__(self, checked: bool = False, parent: QWidget | None = None):
         super().__init__(parent)
@@ -132,12 +132,12 @@ class Switch(QAbstractButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        p.setPen(QPen(QColor(theme.ACCENT), 1.5) if self.hasFocus() else Qt.PenStyle.NoPen)
+        p.setPen(QPen(QColor(theme.ACCENT_TEXT), 2) if self.hasFocus() else Qt.PenStyle.NoPen)
         p.setBrush(QColor(theme.LINE_STRONG))
         p.drawRoundedRect(r, 3, 3)
         if self._pos > 0:
             p.setOpacity(self._pos)
-            p.setBrush(theme.sheen(r))
+            p.setBrush(theme.luz())
             p.drawRoundedRect(r, 3, 3)
             p.setOpacity(1.0)
         d = r.height() - 6
@@ -148,7 +148,7 @@ class Switch(QAbstractButton):
 
 
 class Panel(QWidget):
-    """Janela sem moldura com o vidro escuro da pena desenhado à mão, com o corte em diagonal no canto."""
+    """Janela sem moldura com o painel escuro desenhado à mão e os cantos de corte em volta."""
 
     def __init__(self, parent: QWidget | None = None, flags=None):
         flags = flags or (Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
@@ -162,16 +162,16 @@ class Panel(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        path = theme.feather(self.panel_rect())
-        p.fillPath(path, theme.GLASS)
-        p.setPen(QPen(theme.GLASS_LINE, 1))
+        path = theme.card(self.panel_rect())
+        p.fillPath(path, theme.PANEL)
+        p.setPen(QPen(theme.PANEL_LINE, 1))
         p.drawPath(path)
 
 
 class Toast(Panel):
     """Aviso do Klick no canto da tela: miniatura, resultado e as próximas ações à mão.
 
-    Entra deslizando do canto; some sozinho em 4 s (a linha com o brilho da pena mostra o tempo).
+    Entra deslizando do canto; some sozinho em 4 s (a linha laranja embaixo mostra o tempo).
     Com o mouse em cima, espera.
     """
 
@@ -191,7 +191,7 @@ class Toast(Panel):
             thumb = QLabel()
             thumb.setPixmap(thumbnail(image, 96, 60))
             thumb.setFixedSize(96, 60)
-            thumb.setStyleSheet(f"border: 1px solid {theme.PENA_LINE}; border-radius: 3px;")
+            thumb.setStyleSheet(f"border: 1px solid {theme.ESCURO_LINE}; border-radius: 3px;")
             row.addWidget(thumb, 0, Qt.AlignmentFlag.AlignTop)
 
         text = QVBoxLayout()
@@ -199,7 +199,7 @@ class Toast(Panel):
         head = QHBoxLayout()
         head.setSpacing(6)
         mark = QLabel()
-        color = {"ok": theme.SIGNAL, "warn": theme.TEMP_ON_PENA, "info": theme.SIGNAL}[kind]
+        color = {"ok": theme.SIGNAL, "warn": theme.TEMP_ON_ESCURO, "info": theme.SIGNAL}[kind]
         mark.setPixmap(icons.pixmap({"ok": "check", "warn": "warn", "info": "dot"}[kind], color, 15))
         head.addWidget(mark)
         self.title = QLabel(title)
@@ -210,7 +210,7 @@ class Toast(Panel):
         if subtitle:
             sub = QLabel(subtitle)
             sub.setFont(theme.font(12.5))
-            sub.setStyleSheet(f"color: {theme.ON_PENA_MUTED};")
+            sub.setStyleSheet(f"color: {theme.ON_ESCURO_MUTED};")
             sub.setWordWrap(True)
             sub.setMaximumWidth(290)
             text.addWidget(sub)
@@ -218,10 +218,10 @@ class Toast(Panel):
         acts.setContentsMargins(-6, 4, 0, 0)
         acts.setSpacing(2)
         for name, label, key in actions or []:
-            b = icon_button(name, label, size=30, on_pena=True)
+            b = icon_button(name, label, size=30, on_escuro=True)
             b.clicked.connect(lambda _=False, k=key: self._trigger(k))
             acts.addWidget(b)
-        close = icon_button("close", "Fechar aviso", size=30, on_pena=True)
+        close = icon_button("close", "Fechar aviso", size=30, on_escuro=True)
         close.clicked.connect(self.close)
         acts.addWidget(close)
         acts.addStretch(1)
@@ -275,7 +275,7 @@ class Toast(Panel):
         r = self.panel_rect()
         track = QRectF(r.left() + 12, r.bottom() - 4, r.width() - 24, 2)
         p.fillRect(track, QColor(255, 255, 255, 26))
-        p.fillRect(QRectF(track.left(), track.top(), track.width() * self._progress, 2), theme.sheen(track))
+        p.fillRect(QRectF(track.left(), track.top(), track.width() * self._progress, 2), theme.luz())
 
 
 class ConfirmDialog(QDialog):
@@ -334,7 +334,6 @@ class ConfirmDialog(QDialog):
         p = QPainter(self)
         r = QRectF(self.rect())
         p.fillRect(r, QColor(theme.SURFACE))
-        p.fillRect(QRectF(0, 0, r.width(), 3), theme.sheen(QRectF(0, 0, r.width(), 3)))  # o fio de brilho em cima
         p.setPen(QPen(QColor(theme.LINE_STRONG), 1))
         p.drawRect(r.adjusted(0, 0, -1, -1))
 

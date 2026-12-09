@@ -22,7 +22,7 @@ from klick import analysis, config, lens, ocr, theme
 from klick.actions import copy_text, store_text
 from klick.icon import app_icon
 from klick.ocr import OcrResult
-from klick.widgets import Pena, button
+from klick.widgets import Escuro, button
 
 log = logging.getLogger(__name__)
 
@@ -183,12 +183,12 @@ class WordView(QWidget):
         p.drawImage(QRectF(self.rect()), self.image)
 
         if self.result is None and not self.message:
-            # Lendo: uma linha com o brilho da pena varre o print, como o visor de uma câmera.
+            # Lendo: uma linha da luz de segurança varre o print, como o visor de uma câmera.
             y = self.height() * self._scan
             band = QColor(theme.SIGNAL)
             band.setAlpha(36)
             p.fillRect(QRectF(0, y - 22, self.width(), 22), band)
-            p.fillRect(QRectF(0, y - 1, self.width(), 2), theme.sheen(QRectF(self.rect())))
+            p.fillRect(QRectF(0, y - 1, self.width(), 2), theme.luz())
             return
 
         if self.result and self.result.words:
@@ -213,10 +213,10 @@ class WordView(QWidget):
             metrics = p.fontMetrics()
             box = QRectF(0, 0, metrics.horizontalAdvance(self.message) + 28, 34)
             box.moveCenter(QPointF(self.width() / 2, self.height() / 2))
-            p.setPen(QPen(theme.GLASS_LINE, 1))
-            p.setBrush(theme.GLASS)
+            p.setPen(QPen(theme.PANEL_LINE, 1))
+            p.setBrush(theme.PANEL)
             p.drawRoundedRect(box, 3, 3)
-            p.setPen(QColor(theme.ON_PENA))
+            p.setPen(QColor(theme.ON_ESCURO))
             p.drawText(box, Qt.AlignmentFlag.AlignCenter, self.message)
 
 
@@ -266,7 +266,7 @@ class ReaderWindow(QWidget):
         hint.setProperty("role", "muted")
         head.addWidget(hint)
 
-        frame = Pena()
+        frame = Escuro()
         inner = QVBoxLayout(frame)
         inner.setContentsMargins(0, 0, 0, 0)
         inner.addWidget(self.view, 0, Qt.AlignmentFlag.AlignCenter)

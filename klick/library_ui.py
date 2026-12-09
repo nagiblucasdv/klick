@@ -48,8 +48,7 @@ class QueryDelegate(QStyledItemDelegate):
             p.setBrush(QColor(theme.ACCENT_SOFT if selected else theme.SUNKEN))
             p.drawRoundedRect(r, 3, 3)
         if selected:
-            bar = QRectF(r.left(), r.top() + 8, 3, r.height() - 16)
-            p.fillRect(bar, theme.sheen(QRectF(0, bar.top(), r.height(), bar.height())))
+            theme.crop_marks(p, r, theme.ACCENT_TEXT, arm=8)
         text = r.adjusted(14, 8, -12, -8)
         name_font = theme.font(13.5, 600)
         meta_font = theme.font(12)

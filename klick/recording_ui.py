@@ -91,8 +91,8 @@ class RecordingControls(Panel):
         self._time.setFont(theme.font(18, 600, display=True))
         self._meta = QLabel(f"{area.width()} × {area.height()}, {label}")
         self._meta.setFont(theme.font(12.5, display=True))
-        self._meta.setStyleSheet(f"color: {theme.ON_PENA_MUTED};")
-        self._stop = button("Parar", "secondary", on_pena=True)
+        self._meta.setStyleSheet(f"color: {theme.ON_ESCURO_MUTED};")
+        self._stop = button("Parar", "secondary", on_escuro=True)
         self._stop.setIcon(icons.icon("stop", theme.REC, size=16))
         self._stop.setToolTip(theme.tip("Parar a gravação", config.hotkey_label(config.hotkeys()["record"])))
         self._stop.clicked.connect(self.stopRequested.emit)
@@ -154,7 +154,7 @@ class RecordingControls(Panel):
             seg = track.width() * 0.35
             x = track.left() + (track.width() + seg) * self._phase - seg
             p.setClipRect(track)
-            p.setBrush(theme.sheen(QRectF(x, track.top(), seg, track.height())))
+            p.setBrush(theme.luz())
             p.drawRoundedRect(QRectF(x, track.top(), seg, track.height()), 2, 2)
 
     def _place(self, area: QRect) -> None:
@@ -259,7 +259,7 @@ class RecordSetup(QFrame):
 
         foot = QHBoxLayout()
         foot.setSpacing(6)
-        back = button("Voltar", "ghost", on_pena=True)
+        back = button("Voltar", "ghost", on_escuro=True)
         back.setToolTip(theme.tip("Voltar à seleção", "Esc"))
         back.clicked.connect(self.backRequested.emit)
         self.start = button("Iniciar gravação", "danger", "rec")

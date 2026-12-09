@@ -683,7 +683,7 @@ class EditBar(QFrame):
                 row.addSpacing(4)
                 continue
             tool, icon_name, label, key = entry
-            b = icon_button(icon_name, label, key, size=34, on_pena=True)
+            b = icon_button(icon_name, label, key, size=34, on_escuro=True)
             b.setCheckable(True)
             b.setAutoRaise(False)
             b.clicked.connect(lambda _=False, t=tool: self.toolChosen.emit(t))
@@ -707,9 +707,9 @@ class EditBar(QFrame):
         self.size.changed.connect(lambda key: self.sizeChosen.emit(next(v for k, _, v in SIZES if k == key)))
         row.addWidget(self.size)
         row.addStretch(1)
-        self.undo = icon_button("undo", "Desfazer", "Ctrl Z", on_pena=True)
+        self.undo = icon_button("undo", "Desfazer", "Ctrl Z", on_escuro=True)
         self.undo.clicked.connect(self.undoRequested.emit)
-        self.save = icon_button("save", "Salvar", "Ctrl S", on_pena=True)
+        self.save = icon_button("save", "Salvar", "Ctrl S", on_escuro=True)
         self.save.clicked.connect(self.saveRequested.emit)
         self.done = button("Copiar", "primary", "check")
         self.done.setToolTip(theme.tip("Copiar a imagem editada", "Enter"))
@@ -809,9 +809,9 @@ class EditorWindow(QWidget):
         self.setWindowTitle("Klick: editar imagem")
         self.setWindowIcon(app_icon())
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setStyleSheet(f"QWidget#editor {{ background: {theme.PENA}; }}"
-                           f" QScrollArea {{ border: none; background: {theme.PENA}; }}"
-                           f" QFrame#panel {{ background: {theme.PENA_2}; border: 1px solid {theme.PENA_LINE};"
+        self.setStyleSheet(f"QWidget#editor {{ background: {theme.ESCURO}; }}"
+                           f" QScrollArea {{ border: none; background: {theme.ESCURO}; }}"
+                           f" QFrame#panel {{ background: {theme.ESCURO_2}; border: 1px solid {theme.ESCURO_LINE};"
                            f" border-radius: {theme.RADIUS}px; }}")
 
         screen = QGuiApplication.primaryScreen().availableGeometry()

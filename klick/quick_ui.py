@@ -21,8 +21,8 @@ from klick.widgets import Panel, Segmented, button
 WIDTH, HEIGHT = 400, 500
 ROLE = Qt.ItemDataRole.UserRole  # (tipo, valor): ("query", SavedQuery) ou ("table", nome)
 STYLE = f"""
-QLineEdit {{ background: rgba(255,255,255,0.07); color: {theme.ON_PENA}; border: 1px solid rgba(255,255,255,0.14);
-    border-radius: {theme.RADIUS}px; padding: 7px 11px; font-size: 14px; selection-background-color: {theme.ACCENT}; }}
+QLineEdit {{ background: rgba(255,255,255,0.07); color: {theme.ON_ESCURO}; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: {theme.RADIUS}px; padding: 7px 11px; font-size: 14px; selection-background-color: {theme.ACCENT}; selection-color: {theme.ON_ACCENT}; }}
 QLineEdit:focus {{ border-color: {theme.SIGNAL}; }}
 QListWidget {{ background: transparent; border: none; outline: 0; }}
 """
@@ -51,8 +51,7 @@ class CardDelegate(QStyledItemDelegate):
         p.setBrush(QColor(255, 255, 255, 30 if selected else 18 if hover else 10))
         p.drawRoundedRect(r, 3, 3)
         if selected:
-            p.setBrush(theme.sheen(QRectF(0, 0, r.height(), 3)))
-            p.drawRect(QRectF(r.left(), r.top() + 8, 3, r.height() - 16))
+            theme.crop_marks(p, r, theme.SIGNAL, arm=8)
         inner = r.adjusted(14, 9, -12, -9)
         if kind == "query":
             title, lines = value.name, [line for line in value.text.strip().splitlines() if line.strip()]
@@ -64,18 +63,18 @@ class CardDelegate(QStyledItemDelegate):
             tag = self.panel.template.buttons[self.panel.template.value].text() if selected else ""
         title_font = theme.font(14, 600, display=True)
         p.setFont(title_font)
-        p.setPen(QColor("#ffffff" if selected else theme.ON_PENA))
+        p.setPen(QColor("#ffffff" if selected else theme.ON_ESCURO))
         tag_w = QFontMetrics(theme.font(12, display=True)).horizontalAdvance(tag) + 8 if tag else 0
         p.drawText(QRectF(inner.left(), inner.top(), inner.width() - tag_w, 20), Qt.AlignmentFlag.AlignVCenter,
                    QFontMetrics(title_font).elidedText(title, Qt.TextElideMode.ElideRight, int(inner.width() - tag_w)))
         if tag:
             p.setFont(theme.font(12, display=True))
-            p.setPen(QColor(theme.SIGNAL if kind == "table" else theme.ON_PENA_MUTED))
+            p.setPen(QColor(theme.SIGNAL if kind == "table" else theme.ON_ESCURO_MUTED))
             p.drawText(QRectF(inner.left(), inner.top(), inner.width(), 20),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, tag)
         code = theme.font(11.5, mono=True)
         p.setFont(code)
-        p.setPen(QColor(theme.ON_PENA_MUTED))
+        p.setPen(QColor(theme.ON_ESCURO_MUTED))
         metrics = QFontMetrics(code)
         for i, line in enumerate(lines[:3]):
             p.drawText(QRectF(inner.left(), inner.top() + 24 + i * 15, inner.width(), 15), Qt.AlignmentFlag.AlignVCenter,
@@ -124,7 +123,7 @@ class QuickPanel(Panel):
         hint = QLabel("Enter cola, Ctrl+Enter só copia, Esc fecha")
         hint.setProperty("role", "muted")
         hint.setFont(theme.font(12))
-        library_button = button("Biblioteca", "ghost", "sql", on_pena=True)
+        library_button = button("Biblioteca", "ghost", "sql", on_escuro=True)
         library_button.setToolTip("Abrir Galeria > Consultas, para criar, editar ou importar")
         library_button.clicked.connect(self._open_library)
         foot.addWidget(hint, 1)

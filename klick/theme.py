@@ -1,12 +1,15 @@
-"""Identidade Plumagem: cores, fontes, formas e folhas de estilo do Klick.
+"""Identidade Câmara escura: cores, fontes, formas e folhas de estilo do Klick.
 
-Vem do corvo do ícone. A moldura (barras laterais, painéis sobre a tela, avisos, menus) é negro-azulada
-como a pena; o conteúdo é claro, para ler bem. O brilho furta-cor da pena (verde-água, índigo, violeta)
-aparece só no que está ativo: a seleção, o foco, a ação principal. Cantos retos de 4 px, e os painéis
-ganham um corte em diagonal no canto de cima, como a ponta de uma pena.
+O Klick funciona como o quarto escuro de revelação. A moldura (barras laterais, painéis sobre a tela, avisos,
+menus) é tinta quente, quase preta; o conteúdo é papel, para ler bem. Uma luz só, a "luz de segurança" laranja,
+marca o que importa agora: a seleção, o foco, a ação principal. Nada de degradê nem vidro: cor chapada.
+
+A assinatura são os cantos de corte (`crop_marks`): o que está selecionado ganha quatro cantos em L, como a
+marca de corte de uma cópia. Seleção é forma, não só cor, então continua legível para quem não distingue cores.
 
 Bahnschrift (a fonte técnica do Windows) nos títulos, números e rótulos; Segoe UI no texto corrido;
-Consolas no código. As três vêm com o sistema e ficam nítidas em qualquer tamanho.
+Consolas nas medidas e no código. As três vêm com o sistema e ficam nítidas em qualquer tamanho.
+Contrastes conferidos: texto ≥ 4,5:1 sobre o fundo em que aparece; foco e bordas ativas ≥ 3:1.
 """
 
 from __future__ import annotations
@@ -15,39 +18,40 @@ import sys
 from functools import cache
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QLinearGradient, QPainterPath, QPalette
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPainterPath, QPalette, QPen
 
 FAMILY = "Segoe UI"
 DISPLAY = "Bahnschrift"
 MONO = "Consolas"
 
-# Moldura: a pena.
-PENA, PENA_2, PENA_3, PENA_LINE = "#121821", "#1a2230", "#243042", "#2a3546"
-ON_PENA, ON_PENA_MUTED = "#e9eef3", "#9aa6b2"
-# Conteúdo claro.
-PAGE, SURFACE, FIELD, SUNKEN = "#f3f5f7", "#ffffff", "#ffffff", "#e9edf1"
-LINE, LINE_STRONG = "#d6dde4", "#c3ccd5"
-INK, INK_2, MUTED, FAINT = "#10161d", "#2b3540", "#5a6672", "#8b96a1"
-# Ação: índigo; o brilho furta-cor só no que está ativo.
-ACCENT, ACCENT_HOVER, ACCENT_TEXT, ACCENT_SOFT = "#4b55e0", "#5c66f0", "#3c45c4", "#e7e9fd"
-ON_ACCENT = "#ffffff"
-SHEEN = ("#22bfb0", "#5c68f2", "#a35ff5")
-SIGNAL = "#2bd4c4"  # foco e cantos da seleção sobre a tela
+# Moldura: o revelador (tinta quente). ON_ESCURO 16,4:1 e ON_ESCURO_MUTED 6,3:1 sobre ESCURO.
+ESCURO, ESCURO_2, ESCURO_3, ESCURO_LINE = "#141311", "#1e1c19", "#2a2723", "#3a3631"
+ON_ESCURO, ON_ESCURO_MUTED = "#f2eee6", "#9c968c"
+# Conteúdo: o papel. MUTED 6:1 e FAINT 4,5:1 sobre PAGE.
+PAGE, SURFACE, FIELD, SUNKEN = "#f4f1eb", "#fbfaf7", "#ffffff", "#e9e5dd"
+LINE, LINE_STRONG = "#dad4ca", "#b9b1a4"
+INK, INK_2, MUTED, FAINT = "#141311", "#2e2b27", "#5f5850", "#736c62"
+# A luz de segurança: preenche (com texto em tinta, 6,5:1) e marca sobre o escuro. Sobre o papel, o texto e as
+# bordas de foco usam ACCENT_TEXT (5:1), porque o laranja claro some no papel.
+ACCENT, ACCENT_HOVER, ACCENT_TEXT, ACCENT_SOFT = "#ff6a2b", "#ff8247", "#a63a0a", "#fbe3d6"
+ON_ACCENT = INK
+SIGNAL = ACCENT  # foco e cantos de corte sobre o escuro
+FIXADOR = "#8fb8de"  # links e "na pasta" sobre o escuro (8,9:1); difere do laranja também em claridade
 # Estados.
-OK, REC, WARN = "#1f8a5b", "#e5484d", "#9a5b00"
-TEMP_FG, TEMP_BG, TEMP_ON_PENA = "#9a5b00", "#fbeed6", "#f0b34a"
-DANGER_BG, DANGER_FG, DANGER_LINE = "#fdecea", "#b42318", "#f4c7c1"
+OK, REC, WARN = "#2f7d5b", "#e5484d", "#8a5300"
+TEMP_FG, TEMP_BG, TEMP_ON_ESCURO = "#8a5300", "#f8e9cf", "#f2b33d"
+DANGER_BG, DANGER_FG, DANGER_LINE = "#fbe9e6", "#b42318", "#f0c4bd"
 
-GLASS = QColor(18, 24, 33, 236)  # painéis por cima da tela congelada
-GLASS_LINE = QColor(255, 255, 255, 34)
-DIM = QColor(10, 14, 20, 125)  # escurecimento fora da seleção
+PANEL = QColor(20, 19, 17, 244)  # painéis por cima da tela congelada: chapados, sem vidro
+PANEL_LINE = QColor(242, 238, 230, 34)
+DIM = QColor(14, 13, 11, 160)  # a penumbra fora da seleção
 
-RADIUS = 4  # tudo: botões, campos, cartões
-CUT = 12  # corte em diagonal no canto de cima, à direita, dos painéis e cartões
+RADIUS = 6  # tudo: botões, campos, cartões
+CROP_ARM = 12  # tamanho do braço de cada canto de corte
 
 
 def apply(app: QGuiApplication) -> None:
-    """Esquema claro no conteúdo (mesmo com o Windows no modo escuro) e a paleta da Plumagem no app todo."""
+    """Esquema claro no conteúdo (mesmo com o Windows no modo escuro) e a paleta da Câmara escura no app todo."""
     app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     palette = QPalette()
     for role, color in ((QPalette.ColorRole.Window, PAGE), (QPalette.ColorRole.Base, FIELD),
@@ -55,7 +59,7 @@ def apply(app: QGuiApplication) -> None:
                         (QPalette.ColorRole.WindowText, INK), (QPalette.ColorRole.Text, INK),
                         (QPalette.ColorRole.ButtonText, INK), (QPalette.ColorRole.PlaceholderText, FAINT),
                         (QPalette.ColorRole.Highlight, ACCENT_SOFT), (QPalette.ColorRole.HighlightedText, ACCENT_TEXT),
-                        (QPalette.ColorRole.ToolTipBase, PENA), (QPalette.ColorRole.ToolTipText, ON_PENA),
+                        (QPalette.ColorRole.ToolTipBase, ESCURO), (QPalette.ColorRole.ToolTipText, ON_ESCURO),
                         (QPalette.ColorRole.Link, ACCENT_TEXT), (QPalette.ColorRole.Mid, LINE_STRONG),
                         (QPalette.ColorRole.Midlight, LINE), (QPalette.ColorRole.Light, SURFACE)):
         palette.setColor(role, QColor(color))
@@ -68,7 +72,7 @@ def apply(app: QGuiApplication) -> None:
 
 
 class _TitleBars(QObject):
-    """Barra de título da cor da pena, com o texto claro: a moldura da janela é a mesma das barras."""
+    """Barra de título escura, com o texto claro: a moldura da janela é a mesma das barras."""
 
     def eventFilter(self, obj, event) -> bool:
         if (event.type() == QEvent.Type.Show and obj.isWidgetType() and obj.isWindow()
@@ -87,7 +91,7 @@ def title_bar(hwnd: int) -> None:
 
     dwm = ctypes.windll.dwmapi
     # 20: modo escuro (os botões de fechar ficam claros); 35 e 36: cor do fundo e do texto; 34: borda.
-    for attribute, value in ((20, 1), (35, bgr(PENA)), (36, bgr(ON_PENA)), (34, bgr(PENA))):
+    for attribute, value in ((20, 1), (35, bgr(ESCURO)), (36, bgr(ON_ESCURO)), (34, bgr(ESCURO))):
         v = ctypes.c_int(value)
         dwm.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(v), ctypes.sizeof(v))
 
@@ -118,36 +122,41 @@ def ms(duration: int) -> int:
     return duration if motion() else 0
 
 
-def sheen(rect: QRectF, alpha: int = 255) -> QLinearGradient:
-    """O brilho furta-cor da pena, da esquerda para a direita de `rect`."""
-    g = QLinearGradient(rect.topLeft(), rect.topRight())
-    for stop, color in zip((0.0, 0.55, 1.0), SHEEN):
-        c = QColor(color)
-        c.setAlpha(alpha)
-        g.setColorAt(stop, c)
-    return g
+def luz(alpha: int = 255) -> QColor:
+    """A luz de segurança, chapada."""
+    c = QColor(ACCENT)
+    c.setAlpha(alpha)
+    return c
 
 
-def feather(rect: QRectF, cut: float = CUT, radius: float = RADIUS) -> QPainterPath:
-    """Retângulo com cantos de 4 px e o canto de cima, à direita, cortado em diagonal (a ponta da pena)."""
-    r, c = rect, min(cut, rect.width() / 3, rect.height() / 3)
+def card(rect: QRectF, radius: float = RADIUS) -> QPainterPath:
+    """Retângulo de cantos arredondados: painéis, cartões e avisos."""
     path = QPainterPath()
-    path.moveTo(r.left() + radius, r.top())
-    path.lineTo(r.right() - c, r.top())
-    path.lineTo(r.right(), r.top() + c)
-    path.lineTo(r.right(), r.bottom() - radius)
-    path.quadTo(QPointF(r.right(), r.bottom()), QPointF(r.right() - radius, r.bottom()))
-    path.lineTo(r.left() + radius, r.bottom())
-    path.quadTo(QPointF(r.left(), r.bottom()), QPointF(r.left(), r.bottom() - radius))
-    path.lineTo(r.left(), r.top() + radius)
-    path.quadTo(QPointF(r.left(), r.top()), QPointF(r.left() + radius, r.top()))
-    path.closeSubpath()
+    path.addRoundedRect(rect, radius, radius)
     return path
+
+
+def crop_marks(p: QPainter, rect: QRectF, color: QColor | str = ACCENT, arm: float = CROP_ARM,
+               width: float = 2.0, out: float = 0.0) -> None:
+    """Os cantos de corte: quatro Ls nos cantos de `rect`, afastados `out` px para fora. A marca da seleção."""
+    r = rect.adjusted(-out, -out, out, out)
+    arm = min(arm, r.width() / 2, r.height() / 2)
+    pen = QPen(QColor(color), width)
+    pen.setCapStyle(Qt.PenCapStyle.SquareCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    for x, dx in ((r.left(), arm), (r.right(), -arm)):
+        for y, dy in ((r.top(), arm), (r.bottom(), -arm)):
+            p.drawPolyline([QPointF(x + dx, y), QPointF(x, y), QPointF(x, y + dy)])
+    p.restore()
 
 
 @cache
 def _kbd_style() -> str:
-    return (f"font-family:'{DISPLAY}'; font-size:11px; color:{ON_PENA}; background:{PENA_3};"
+    return (f"font-family:'{DISPLAY}'; font-size:11px; color:{ON_ESCURO}; background:{ESCURO_3};"
             f" padding:0 4px; border-radius:3px;")
 
 
@@ -158,52 +167,51 @@ def tip(label: str, shortcut: str | None = None) -> str:
     return f"{label}&nbsp;&nbsp;<span style=\"{_kbd_style()}\">&nbsp;{shortcut}&nbsp;</span>"
 
 
-def sheen_qss() -> str:
-    stops = ", ".join(f"stop:{s} {c}" for s, c in zip((0, 0.55, 1), SHEEN))
-    return f"qlineargradient(x1:0, y1:0, x2:1, y2:0, {stops})"
+def luz_qss() -> str:
+    return ACCENT
 
 
-# Botões. Primário: o brilho da pena (um por tela). Os outros, retos e discretos.
+# Botões. Primário: a luz de segurança com texto em tinta (um por tela). Os outros, discretos.
 _BUTTONS = f"""
 QPushButton {{ min-height: 34px; padding: 0 14px; border-radius: {RADIUS}px; border: 1px solid transparent;
     font-family: '{FAMILY}'; font-size: 13px; font-weight: 600; }}
-QPushButton[variant="primary"] {{ background: {sheen_qss()}; color: {ON_ACCENT}; }}
+QPushButton[variant="primary"] {{ background: {luz_qss()}; color: {ON_ACCENT}; }}
 QPushButton[variant="primary"]:hover {{ background: {ACCENT_HOVER}; }}
-QPushButton[variant="primary"]:pressed {{ background: {ACCENT_TEXT}; }}
+QPushButton[variant="primary"]:pressed {{ background: {ACCENT_TEXT}; color: #ffffff; }}
 QPushButton[variant="danger"] {{ background: {DANGER_BG}; color: {DANGER_FG}; border-color: {DANGER_LINE}; }}
 QPushButton[variant="danger"]:hover {{ background: #fbdcd8; }}
 QPushButton[variant="secondary"] {{ background: {SURFACE}; color: {INK}; border-color: {LINE}; }}
-QPushButton[variant="secondary"]:hover {{ border-color: {ACCENT}; color: {ACCENT_TEXT}; }}
+QPushButton[variant="secondary"]:hover {{ border-color: {ACCENT_TEXT}; color: {ACCENT_TEXT}; }}
 QPushButton[variant="secondary"]:pressed {{ background: {SUNKEN}; }}
 QPushButton[variant="ghost"] {{ background: transparent; color: {INK_2}; }}
 QPushButton[variant="ghost"]:hover {{ background: {SUNKEN}; color: {INK}; }}
 QPushButton[variant="ghost"]:checked {{ background: {ACCENT_SOFT}; color: {ACCENT_TEXT}; }}
 QPushButton:disabled {{ background: transparent; color: {FAINT}; border-color: {LINE}; }}
-QPushButton:focus {{ border-color: {ACCENT}; }}
+QPushButton:focus {{ border: 2px solid {ACCENT_TEXT}; }}
 """
-# Os mesmos botões sobre a pena (barras laterais e painéis escuros).
-_BUTTONS_ON_PENA = f"""
-QPushButton[variant="secondary"] {{ background: rgba(255,255,255,0.06); color: {ON_PENA};
+# Os mesmos botões sobre o escuro (barras laterais e painéis).
+_BUTTONS_ON_ESCURO = f"""
+QPushButton[variant="secondary"] {{ background: rgba(255,255,255,0.06); color: {ON_ESCURO};
     border-color: rgba(255,255,255,0.14); }}
 QPushButton[variant="secondary"]:hover {{ background: rgba(255,255,255,0.11); border-color: {SIGNAL}; color: #ffffff; }}
 QPushButton[variant="secondary"]:pressed {{ background: rgba(255,255,255,0.16); }}
-QPushButton[variant="ghost"] {{ color: {ON_PENA_MUTED}; }}
-QPushButton[variant="ghost"]:hover {{ background: rgba(255,255,255,0.08); color: {ON_PENA}; }}
+QPushButton[variant="ghost"] {{ color: {ON_ESCURO_MUTED}; }}
+QPushButton[variant="ghost"]:hover {{ background: rgba(255,255,255,0.08); color: {ON_ESCURO}; }}
 QPushButton:focus {{ border-color: {SIGNAL}; }}
 QPushButton:disabled {{ color: #5d6876; border-color: rgba(255,255,255,0.08); }}
 """
-# Escolha única em segmentos (Segmented): a escolhida ganha o brilho da pena.
+# Escolha única em segmentos (Segmented): a escolhida acende a luz.
 _DIAL = f"""
 QFrame#dial {{ background: {SUNKEN}; border: none; border-radius: {RADIUS}px; }}
 QFrame#dial QToolButton {{ color: {INK_2}; background: transparent; border: none; border-radius: 3px;
     padding: 5px 12px; font-family: '{DISPLAY}'; font-size: 13px; font-weight: 600; }}
 QFrame#dial QToolButton:hover {{ color: {INK}; background: rgba(255,255,255,0.7); }}
-QFrame#dial QToolButton:checked {{ background: {sheen_qss()}; color: {ON_ACCENT}; }}
+QFrame#dial QToolButton:checked {{ background: {luz_qss()}; color: {ON_ACCENT}; }}
 """
-_DIAL_ON_PENA = f"""
+_DIAL_ON_ESCURO = f"""
 QFrame#dial {{ background: rgba(255,255,255,0.07); }}
-QFrame#dial QToolButton {{ color: {ON_PENA_MUTED}; }}
-QFrame#dial QToolButton:hover {{ color: {ON_PENA}; background: rgba(255,255,255,0.08); }}
+QFrame#dial QToolButton {{ color: {ON_ESCURO_MUTED}; }}
+QFrame#dial QToolButton:hover {{ color: {ON_ESCURO}; background: rgba(255,255,255,0.08); }}
 QFrame#dial QToolButton:checked {{ color: {ON_ACCENT}; }}
 """
 _SCROLL = f"""
@@ -217,17 +225,17 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 
 
 def app_stylesheet() -> str:
-    """Estilo global: tooltips, menus (bandeja e botão direito) e diálogos, todos na pena."""
+    """Estilo global: tooltips, menus (bandeja e botão direito) e diálogos, todos no escuro."""
     return f"""
-QToolTip {{ background: {PENA}; color: {ON_PENA}; border: 1px solid {PENA_LINE}; padding: 5px 8px; border-radius: 3px;
+QToolTip {{ background: {ESCURO}; color: {ON_ESCURO}; border: 1px solid {ESCURO_LINE}; padding: 5px 8px; border-radius: 3px;
     font-family: '{FAMILY}'; font-size: 12.5px; }}
-QMenu {{ background: {PENA}; color: {ON_PENA}; border: 1px solid {PENA_LINE}; border-radius: {RADIUS}px; padding: 6px;
+QMenu {{ background: {ESCURO}; color: {ON_ESCURO}; border: 1px solid {ESCURO_LINE}; border-radius: {RADIUS}px; padding: 6px;
     font-family: '{FAMILY}'; font-size: 13.5px; min-width: 250px; }}
-QMenu::item {{ padding: 8px 18px 8px 10px; border-radius: 3px; border-left: 2px solid transparent; }}
-QMenu::item:selected {{ background: {PENA_3}; color: #ffffff; border-left: 2px solid {SIGNAL}; }}
-QMenu::item:disabled {{ color: {ON_PENA_MUTED}; }}
+QMenu::item {{ padding: 8px 18px 8px 12px; border-radius: 4px; }}
+QMenu::item:selected {{ background: {ESCURO_3}; color: #ffffff; }}
+QMenu::item:disabled {{ color: {ON_ESCURO_MUTED}; }}
 QMenu::icon {{ padding-left: 8px; }}
-QMenu::separator {{ height: 1px; background: {PENA_LINE}; margin: 5px 6px; }}
+QMenu::separator {{ height: 1px; background: {ESCURO_LINE}; margin: 5px 6px; }}
 QMenu::right-arrow {{ width: 8px; }}
 QDialog#klickDialog {{ background: {SURFACE}; }}
 QDialog#klickDialog QLabel {{ color: {INK_2}; font-family: '{FAMILY}'; font-size: 13.5px; }}
@@ -239,52 +247,52 @@ QLabel#hint {{ color: {MUTED}; font-size: 11px; }}
 
 
 def panel_stylesheet() -> str:
-    """Barras e painéis por cima da tela (captura, editar, gravar, aviso): vidro escuro da pena."""
+    """Barras e painéis por cima da tela (captura, editar, gravar, aviso): escuro chapado."""
     return f"""
 QFrame#panel {{ background: transparent; border: none; }}
-QToolButton {{ color: {ON_PENA}; background: transparent; border: 1px solid transparent; border-radius: 3px;
+QToolButton {{ color: {ON_ESCURO}; background: transparent; border: 1px solid transparent; border-radius: 3px;
     padding: 6px; font-family: '{DISPLAY}'; }}
 QToolButton:hover {{ background: rgba(255,255,255,0.09); color: #ffffff; }}
 QToolButton:pressed {{ background: rgba(255,255,255,0.15); }}
 QToolButton:checked {{ background: rgba(255,255,255,0.13); color: #ffffff; border-color: {SIGNAL}; }}
 QToolButton:focus {{ border-color: {SIGNAL}; }}
-QLabel {{ color: {ON_PENA}; }}
+QLabel {{ color: {ON_ESCURO}; }}
 QFrame#divider {{ background: rgba(255,255,255,0.12); }}
-QLabel[role="muted"] {{ color: {ON_PENA_MUTED}; }}
-QLabel[role="section"] {{ color: {ON_PENA_MUTED}; font-family: '{DISPLAY}'; font-size: 13px; font-weight: 600; }}
-{_DIAL}{_DIAL_ON_PENA}{_BUTTONS}{_BUTTONS_ON_PENA}
+QLabel[role="muted"] {{ color: {ON_ESCURO_MUTED}; }}
+QLabel[role="section"] {{ color: {ON_ESCURO_MUTED}; font-family: '{DISPLAY}'; font-size: 13px; font-weight: 600; }}
+{_DIAL}{_DIAL_ON_ESCURO}{_BUTTONS}{_BUTTONS_ON_ESCURO}
 """
 
 
 def window_stylesheet() -> str:
-    """Janelas (galeria, leitura, análise, configurações): conteúdo claro; o que tem objectName "pena" é escuro."""
+    """Janelas (galeria, leitura, análise, configurações): conteúdo claro; o que tem objectName "escuro" é a moldura."""
     return f"""
 QWidget#window {{ background: {PAGE}; color: {INK}; }}
 QWidget#window QLabel {{ color: {INK}; }}
 QWidget#window QLabel[role="muted"] {{ color: {MUTED}; }}
 QWidget#window QLabel[role="section"] {{ color: {MUTED}; font-family: '{DISPLAY}'; font-size: 13px; font-weight: 600; }}
-QWidget#pena {{ background: {PENA}; }}
-QWidget#pena QLabel {{ color: {ON_PENA}; }}
-QWidget#pena QLabel[role="muted"], QWidget#pena QLabel[role="section"] {{ color: {ON_PENA_MUTED}; }}
+QWidget#escuro {{ background: {ESCURO}; }}
+QWidget#escuro QLabel {{ color: {ON_ESCURO}; }}
+QWidget#escuro QLabel[role="muted"], QWidget#escuro QLabel[role="section"] {{ color: {ON_ESCURO_MUTED}; }}
 QLineEdit {{ background: {FIELD}; color: {INK}; border: 1px solid {LINE}; border-radius: {RADIUS}px;
     padding: 7px 12px; font-family: '{FAMILY}'; font-size: 13.5px; selection-background-color: {ACCENT_SOFT};
     selection-color: {ACCENT_TEXT}; }}
-QLineEdit:focus {{ border: 1px solid {ACCENT}; }}
+QLineEdit:focus {{ border: 1px solid {ACCENT_TEXT}; }}
 QPlainTextEdit, QTextEdit {{ background: {FIELD}; color: {INK}; border: 1px solid {LINE}; border-radius: {RADIUS}px;
     padding: 8px; selection-background-color: {ACCENT_SOFT}; selection-color: {ACCENT_TEXT}; }}
-QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {ACCENT}; }}
+QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {ACCENT_TEXT}; }}
 QListView, QScrollArea {{ background: transparent; border: none; }}
 QComboBox {{ background: {FIELD}; color: {INK}; border: 1px solid {LINE}; border-radius: {RADIUS}px; padding: 6px 12px;
     min-width: 120px; }}
 QComboBox QAbstractItemView {{ background: {FIELD}; color: {INK}; selection-background-color: {ACCENT_SOFT};
     selection-color: {ACCENT_TEXT}; }}
 {_SCROLL}{_DIAL}{_BUTTONS}
-QWidget#pena QFrame#dial {{ background: rgba(255,255,255,0.07); }}
-QWidget#pena QFrame#dial QToolButton {{ color: {ON_PENA_MUTED}; }}
-QWidget#pena QFrame#dial QToolButton:checked {{ color: {ON_ACCENT}; }}
+QWidget#escuro QFrame#dial {{ background: rgba(255,255,255,0.07); }}
+QWidget#escuro QFrame#dial QToolButton {{ color: {ON_ESCURO_MUTED}; }}
+QWidget#escuro QFrame#dial QToolButton:checked {{ color: {ON_ACCENT}; }}
 """
 
 
-def pena_buttons() -> str:
-    """Folha para um widget de fundo escuro dentro de uma janela clara (os botões ficam claros sobre a pena)."""
-    return _BUTTONS + _BUTTONS_ON_PENA
+def escuro_buttons() -> str:
+    """Folha para um widget de fundo escuro dentro de uma janela clara (os botões ficam claros sobre o escuro)."""
+    return _BUTTONS + _BUTTONS_ON_ESCURO

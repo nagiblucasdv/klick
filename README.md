@@ -95,11 +95,16 @@ ela cita (`c.nome` com `FROM clientes c` diz que clientes tem nome). Ficam em `%
 linhas de terço, aviso depois de copiar, perguntar antes de gravar e os padrões de formato/som/qualidade, leitura
 precisa, Análise, aprender tabelas e colunas, guardar histórico e abrir com o Windows. As mudanças valem na hora.
 
-**Visual:** a identidade é a "Plumagem", que vem do corvo do ícone. A moldura (barras laterais, painéis sobre a tela,
-avisos, menus e a barra de título) é negro-azulada como a pena; o conteúdo é claro. O brilho furta-cor da pena
-(verde-água, índigo, violeta) aparece só no que está ativo: a seleção, o foco, a ação principal. Cantos retos de 4 px,
-e os painéis têm um corte em diagonal no canto de cima, como a ponta de uma pena. Bahnschrift nos títulos e números,
-Segoe UI no texto e Consolas no código, todas do Windows. Movimento só onde mostra o que mudou: os cantos da seleção
+**Visual:** a identidade é a "Câmara escura", o quarto de revelação de fotos. A moldura (barras laterais, painéis
+sobre a tela, avisos, menus e a barra de título) é tinta quente, quase preta; o conteúdo é papel. Uma luz só, a "luz de
+segurança" laranja, marca o que importa agora: a seleção, o foco, a ação principal. Nada de degradê nem vidro. A
+assinatura são os **cantos de corte**: tudo que está selecionado (a área na tela, o cartão da galeria, a coleção, a
+consulta) ganha quatro cantos em L, e na tela de captura esses cantos são as próprias alças. O ícone é o mesmo gesto:
+cantos laranja em volta de um ponto. Na barra da seleção cada botão mostra o atalho embaixo do nome.
+
+Acessível por padrão: texto com contraste de pelo menos 4,5:1 (os valores estão anotados em `theme.py`), foco visível
+de 2 px, alvos grandes e seleção marcada pela forma, não só pela cor. Bahnschrift nos títulos e números, Segoe UI no
+texto e Consolas nas medidas e no código, todas do Windows. Movimento só onde mostra o que mudou: os cantos da seleção
 encaixam ao soltar o mouse, o marcador da galeria desliza até a coleção, o aviso entra deslizando, a leitura varre o
 print e as correções do OCR piscam ao chegar; com as animações do Windows desligadas, nada se mexe. Cores e estilos
 ficam em [klick/theme.py](klick/theme.py).
@@ -148,7 +153,7 @@ o ffmpeg de verdade, com uma fonte de vídeo sintética no lugar da tela, e são
 | `klick/library.py`, `library_ui.py` | Biblioteca de consultas guardadas e a página Consultas da galeria |
 | `klick/audio.py` | Som do computador na gravação (loopback do WASAPI) |
 | `klick/settings_ui.py` | Configurações, com a gravação de atalhos |
-| `klick/theme.py`, `icons.py`, `icon.py`, `widgets.py` | Identidade Plumagem: cores, fontes, formas, ícones, o corvo, botões, aviso |
+| `klick/theme.py`, `icons.py`, `icon.py`, `widgets.py` | Identidade Câmara escura: cores, fontes, cantos de corte, ícones, o símbolo, botões, aviso |
 | `klick/recorder.py` | Gravação com ffmpeg (gdigrab/x11grab) e conversão para GIF |
 | `klick/recording_ui.py` | Painel de gravar (vídeo ou GIF) e a moldura e os controles, excluídos do vídeo |
 | `klick/history.py`, `history_ui.py` | Histórico em SQLite com busca FTS5, temporários e a galeria com menu lateral |
